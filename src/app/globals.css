@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  font-size: 112.5%; /* 18px base: tudo no sistema escala a partir daqui */
+}
+
+body {
+  background: #ffffff;
+  color: #000000;
+}
+
+:focus-visible {
+  outline: 4px solid #ffb700;
+  outline-offset: 3px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[3.5rem] items-center justify-center rounded-xl border-4 px-6 py-3 text-xl font-bold;
+    @apply cursor-pointer text-center no-underline disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primario {
+    @apply border-blue-950 bg-blue-900 text-white hover:bg-blue-950;
+  }
+  .btn-neutro {
+    @apply border-black bg-white text-black hover:bg-gray-200;
+  }
+  .btn-perigo {
+    @apply border-red-900 bg-red-800 text-white hover:bg-red-900;
+  }
+  .campo {
+    @apply min-h-[3.5rem] w-full rounded-xl border-4 border-black bg-white px-4 py-3 text-xl text-black;
+  }
+  .rotulo {
+    @apply mb-2 block text-xl font-bold text-black;
+  }
+}
