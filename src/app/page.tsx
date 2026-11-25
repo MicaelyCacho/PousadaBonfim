@@ -10,8 +10,17 @@ import {
   DIAS_SEMANA, MESES, diasNoMes, formatarDataLonga, hojeISO, paraISO, primeiroDiaSemana,
 } from "@/lib/datas";
 
+// A data de "hoje" só é lida no navegador, depois que a página carrega. Se fosse lida durante a
+// renderização no servidor (que na Vercel fica em UTC, 3h à frente do Brasil), o servidor e o
+// navegador discordariam do dia à noite e o React acusaria erro de hidratação (#418/#423/#425).
 export default function Calendario() {
-  const hoje = hojeISO();
+  const [hoje, setHoje] = useState("");
+  useEffect(() => { setHoje(hojeISO()); }, []);
+  if (!hoje) return <p className="text-xl">Carregando...</p>;
+  return <CalendarioMes hoje={hoje} />;
+}
+
+function CalendarioMes({ hoje }: { hoje: string }) {
   const [ano, setAno] = useState(Number(hoje.slice(0, 4)));
   const [mes, setMes] = useState(Number(hoje.slice(5, 7)) - 1);
   const [selecionado, setSelecionado] = useState<string>(hoje);
