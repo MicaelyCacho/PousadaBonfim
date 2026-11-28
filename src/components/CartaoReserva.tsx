@@ -55,10 +55,10 @@ export default function CartaoReserva({ reserva: r, dia, onExcluir, onAlternarEn
         <Linha rotulo="Tipo do quarto" valor={nomeDoTipo(r.tipo_quarto)} />
         <Linha rotulo="Camas" valor={r.config_cama} />
         <Linha rotulo="Cliente" valor={r.nome_cliente} />
-        <Linha rotulo="Telefone" valor={r.telefone} />
+        <Linha rotulo="Telefone" valor={r.telefone || "Não informado"} />
         <Linha rotulo="Entrada" valor={formatarData(r.data_entrada)} />
         <Linha rotulo="Saída" valor={formatarData(r.data_saida)} />
-        <Linha rotulo="Valor da reserva" valor={formatarReais(r.valor)} />
+        <Linha rotulo="Valor total da reserva" valor={formatarReais(r.valor)} />
         <Linha rotulo="Observações" valor={r.observacoes || "Nenhuma"} />
       </dl>
 
