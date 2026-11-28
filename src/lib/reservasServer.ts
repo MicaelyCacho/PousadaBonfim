@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "./supabase";
 import { buscarQuarto, TIPOS_QUARTO } from "./quartos";
-import { dataValida } from "./datas";
+import { contarNoites, dataValida } from "./datas";
 import type { Reserva } from "./tipos";
 
 type Campos = Omit<Reserva, "id" | "entrou">;
@@ -55,9 +55,10 @@ export function validarReserva(corpo: any): { dados?: Campos; erro?: string } {
   const nome = String(corpo?.nome_cliente ?? "").trim();
   if (nome.length < 2 || nome.length > 120) return { erro: "Informe o nome do cliente." };
 
+  // Telefone é opcional; se vier preenchido, precisa ser válido.
   const telefone = String(corpo?.telefone ?? "").trim();
-  if (telefone.replace(/\D/g, "").length < 8 || telefone.length > 30) {
-    return { erro: "Informe um telefone válido, com DDD." };
+  if (telefone && (telefone.replace(/\D/g, "").length < 8 || telefone.length > 30)) {
+    return { erro: "Telefone inválido. Informe com DDD ou deixe em branco." };
   }
 
   const entrada = corpo?.data_entrada;
@@ -69,10 +70,11 @@ export function validarReserva(corpo: any): { dados?: Campos; erro?: string } {
   const origem = corpo?.origem;
   if (origem !== "BOOKING" && origem !== "DIRETO") return { erro: "Escolha a origem da reserva." };
 
+  // O campo "valor" recebido é o valor da DIÁRIA; o total guardado é diária × número de dias.
   const valorDiaria = lerValorNumerico(corpo?.valor);
-  const valor = valorDiaria * (saida - entrada);
-  if (valorDiaria === null) return { erro: "Informe um valor da reserva válido, por exemplo 450,00." };
-  if else (valor === null) return { erro: "Adicione uma data de reserva válida."};
+  if (valorDiaria === null) return { erro: "Informe um valor da diária válido, por exemplo 450,00." };
+  const valor = Math.round(valorDiaria * contarNoites(entrada, saida) * 100) / 100;
+
   const observacoes = String(corpo?.observacoes ?? "").trim();
   if (observacoes.length > 100) return { erro: "As observações podem ter no máximo 100 caracteres." };
 
