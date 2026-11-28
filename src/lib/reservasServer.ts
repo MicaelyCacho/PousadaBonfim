@@ -70,7 +70,7 @@ export function validarReserva(corpo: any): { dados?: Campos; erro?: string } {
   if (origem !== "BOOKING" && origem !== "DIRETO") return { erro: "Escolha a origem da reserva." };
 
   const valorDiaria = lerValorNumerico(corpo?.valor);
-  cont valor = valorDiaria * (saida - entrada);
+  const valor = valorDiaria * (saida - entrada);
   if (valor === null) return { erro: "Informe um valor da reserva válido, por exemplo 450,00." };
 
   const observacoes = String(corpo?.observacoes ?? "").trim();
