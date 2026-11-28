@@ -3,7 +3,7 @@
 export const TIPOS_QUARTO = {
   DUPLO_FLEX: {
     nome: "Duplo Flex (Até 2 pessoas)",
-    opcoesCama: ["1 Casal", "2 Solteiro"],
+    opcoesCama: ["1 Casal", "2 Solteiro", "1 Casal (Individual)],
   },
   TRIPLO_FLEX: {
     nome: "Triplo Flex (Até 3 pessoas)",
@@ -12,11 +12,8 @@ export const TIPOS_QUARTO = {
   QUADRUPLO_FLEX: {
     nome: "Quádruplo Flex (Até 4 pessoas)",
     opcoesCama: ["4 Solteiro", "2 Casal", "1 Casal + 2 Solteiro"],
-  },
-  SUITE_CASAL: {
-    nome: "Suíte Casal Fixa (Até 2 pessoas)",
-    opcoesCama: ["1 Casal"],
-  },
+  }
+    
 } as const;
 
 export type TipoQuarto = keyof typeof TIPOS_QUARTO;
@@ -27,35 +24,37 @@ export interface Quarto {
 }
 
 export const QUARTOS: Quarto[] = [
-  { numero: "101", tipo: "SUITE_CASAL" },
-  { numero: "102", tipo: "SUITE_CASAL" },
-  { numero: "103", tipo: "SUITE_CASAL" },
-  { numero: "104", tipo: "SUITE_CASAL" },
-  { numero: "105", tipo: "DUPLO_FLEX" },
-  { numero: "106", tipo: "DUPLO_FLEX" },
-  { numero: "107", tipo: "DUPLO_FLEX" },
-  { numero: "108", tipo: "DUPLO_FLEX" },
-  { numero: "109", tipo: "DUPLO_FLEX" },
-  { numero: "110", tipo: "DUPLO_FLEX" },
-  { numero: "201", tipo: "TRIPLO_FLEX" },
-  { numero: "202", tipo: "TRIPLO_FLEX" },
-  { numero: "203", tipo: "TRIPLO_FLEX" },
-  { numero: "204", tipo: "TRIPLO_FLEX" },
-  { numero: "205", tipo: "TRIPLO_FLEX" },
-  { numero: "206", tipo: "TRIPLO_FLEX" },
-  { numero: "207", tipo: "TRIPLO_FLEX" },
-  { numero: "208", tipo: "TRIPLO_FLEX" },
-  { numero: "209", tipo: "QUADRUPLO_FLEX" },
-  { numero: "210", tipo: "QUADRUPLO_FLEX" },
-  { numero: "301", tipo: "QUADRUPLO_FLEX" },
-  { numero: "302", tipo: "QUADRUPLO_FLEX" },
-  { numero: "303", tipo: "QUADRUPLO_FLEX" },
-  { numero: "304", tipo: "QUADRUPLO_FLEX" },
-  { numero: "305", tipo: "QUADRUPLO_FLEX" },
-  { numero: "306", tipo: "QUADRUPLO_FLEX" },
-  { numero: "307", tipo: "SUITE_CASAL" },
-  { numero: "308", tipo: "SUITE_CASAL" },
-  { numero: "309", tipo: "SUITE_CASAL" },
+  { numero: "1", tipo: "DUPLO_FLEX" },
+  { numero: "2", tipo: "DUPLO_FLEX" },
+  { numero: "3", tipo: "DUPLO_FLEX" },
+  { numero: "4", tipo: "DUPLO_FLEX" },
+  { numero: "5", tipo: "TRIPLO_FLEX" },
+  { numero: "6", tipo: "DUPLO_FLEX" },
+  { numero: "7", tipo: "DUPLO_FLEX" },
+  { numero: "8", tipo: "TRIPLO_FLEX" },
+  { numero: "9", tipo: "DUPLO_FLEX" },
+  { numero: "10", tipo: "DUPLO_FLEX" },
+  { numero: "11", tipo: "QUADRUPLO_FLEX" },
+  { numero: "12", tipo: "DUPLO_FLEX" },
+  { numero: "13", tipo: "DUPLO_FLEX" },
+  { numero: "14", tipo: "DUPLO_FLEX" },
+  { numero: "15", tipo: "DUPLO_FLEX" },
+  { numero: "16", tipo: "TRIPLO_FLEX" },
+  { numero: "17", tipo: "TRIPLO_FLEX" },
+  { numero: "18", tipo: "QUADRUPLO_FLEX" },
+  { numero: "19", tipo: "QUADRUPLO_FLEX" },
+  { numero: "20", tipo: "QUADRUPLO_FLEX" },
+  { numero: "21", tipo: "QUADRUPLO_FLEX" },
+  { numero: "22", tipo: "QUADRUPLO_FLEX" },
+  { numero: "23", tipo: "QUADRUPLO_FLEX" },
+  { numero: "24", tipo: "QUADRUPLO_FLEX" },
+  { numero: "25", tipo: "QUADRUPLO_FLEX" },
+  { numero: "26", tipo: "QUADRUPLO_FLEX" },
+  { numero: "27", tipo: "DUPLO_FLEX" },
+  { numero: "28", tipo: "DUPLO_FLEX" },
+  { numero: "29", tipo: "DUPLO_FLEX" },
+  { numero: "30", tipo: "DUPLO_FLEX" },
+  { numero: "31", tipo: "DUPLO_FLEX" },
 ];
 
 export function buscarQuarto(numero: string): Quarto | undefined {
