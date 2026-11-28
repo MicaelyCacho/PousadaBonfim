@@ -115,8 +115,8 @@ function CalendarioMes({ hoje }: { hoje: string }) {
         <p className="text-xl font-bold">Valor das reservas com entrada em {MESES[mes]}</p>
         <p className="text-4xl font-extrabold">{carregando ? "Calculando..." : formatarReais(totalMes)}</p>
         <p className="text-lg">
-          {entradasDoMes.length} reserva{entradasDoMes.length === 1 ? "" : "s"} no mês · {jaEntraramMes} já entrou
-          {jaEntraramMes === 1 ? "" : "ram"}
+          {entradasDoMes.length} reserva{entradasDoMes.length === 1 ? "" : "s"} no mês · {jaEntraramMes} já entr
+          {jaEntraramMes === 1 || jaEntraramMes === 0 ? "ou" : "aram"}
         </p>
       </section>
 
