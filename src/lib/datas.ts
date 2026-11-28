@@ -63,3 +63,12 @@ export function diasNoMes(ano: number, mes0: number): number {
 export function primeiroDiaSemana(ano: number, mes0: number): number {
   return new Date(ano, mes0, 1).getDay();
 }
+
+/** Quantidade de diárias entre duas datas AAAA-MM-DD (a data de saída não conta). Ex.: 10 → 13 = 3. */
+export function contarNoites(entrada: string, saida: string): number {
+  if (!dataValida(entrada) || !dataValida(saida)) return 0;
+  const [a1, m1, d1] = entrada.split("-").map(Number);
+  const [a2, m2, d2] = saida.split("-").map(Number);
+  const ms = Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1);
+  return Math.max(0, Math.round(ms / 86_400_000));
+}
