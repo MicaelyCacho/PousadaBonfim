@@ -3,7 +3,7 @@
 export const TIPOS_QUARTO = {
   DUPLO_FLEX: {
     nome: "Duplo Flex (Até 2 pessoas)",
-    opcoesCama: ["1 Casal", "2 Solteiro", "1 Casal (Individual)],
+    opcoesCama: ["1 Casal", "2 Solteiro", "1 Casal (Individual)"],
   },
   TRIPLO_FLEX: {
     nome: "Triplo Flex (Até 3 pessoas)",
