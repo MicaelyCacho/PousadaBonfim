@@ -5,7 +5,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { QUARTOS, TIPOS_QUARTO, buscarQuarto } from "@/lib/quartos";
 import CampoData from "./CampoData";
-import { lerValor, valorParaCampo } from "@/lib/dinheiro";
+import { contarNoites } from "@/lib/datas";
+import { formatarReais, lerValor, valorParaCampo } from "@/lib/dinheiro";
 import { HORA_CHECKIN, HORA_CHECKOUT, type Origem, type Reserva } from "@/lib/tipos";
 
 export default function FormularioReserva() {
@@ -20,7 +21,7 @@ export default function FormularioReserva() {
   const [entrada, setEntrada] = useState(params.get("entrada") ?? "");
   const [saida, setSaida] = useState(params.get("saida") ?? "");
   const [origem, setOrigem] = useState<Origem | "">("");
-  const [valor, setValor] = useState("");
+  const [valor, setValor] = useState(""); // valor da DIÁRIA digitado
   const [obs, setObs] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -35,7 +36,10 @@ export default function FormularioReserva() {
         const r: Reserva = j.reserva;
         setQuarto(r.quarto); setCama(r.config_cama); setNome(r.nome_cliente);
         setTelefone(r.telefone); setEntrada(r.data_entrada); setSaida(r.data_saida);
-        setOrigem(r.origem); setObs(r.observacoes); setValor(valorParaCampo(r.valor));
+        setOrigem(r.origem); setObs(r.observacoes);
+        // O banco guarda o TOTAL; o campo do formulário mostra a diária (total ÷ número de dias).
+        const n = contarNoites(r.data_entrada, r.data_saida);
+        setValor(valorParaCampo(n > 0 ? Math.round((r.valor / n) * 100) / 100 : r.valor));
       })
       .catch((e) => setErro(e.message || "Não foi possível carregar a reserva."))
       .finally(() => setCarregando(false));
@@ -51,13 +55,18 @@ export default function FormularioReserva() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quarto]);
 
+  // Total mostrado na tela: diária × número de dias.
+  const noites = contarNoites(entrada, saida);
+  const diaria = valor.trim() === "" ? 0 : lerValor(valor);
+  const totalPrevisto = diaria !== null ? Math.round(diaria * noites * 100) / 100 : 0;
+
   async function salvar(e: FormEvent) {
     e.preventDefault();
     setErro("");
     if (!entrada || !saida) { setErro("Preencha a data de entrada e a data de saída no formato dd/mm/aaaa."); return; }
     if (!origem) { setErro("Escolha a origem da reserva (Booking.com ou Direto)."); return; }
     const valorNumero = valor.trim() === "" ? 0 : lerValor(valor);
-    if (valorNumero === null) { setErro("Informe o valor da reserva só com números, por exemplo 450,00."); return; }
+    if (valorNumero === null) { setErro("Informe o valor da diária só com números, por exemplo 450,00."); return; }
     setEnviando(true);
     try {
       const res = await fetch(idEdicao ? `/api/reservas/${idEdicao}` : "/api/reservas", {
@@ -112,8 +121,8 @@ export default function FormularioReserva() {
       </div>
 
       <div>
-        <label htmlFor="telefone" className="rotulo">Telefone (com DDD)</label>
-        <input id="telefone" required type="tel" inputMode="tel" maxLength={30} className="campo" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+        <label htmlFor="telefone" className="rotulo">Telefone com DDD (opcional)</label>
+        <input id="telefone" type="tel" inputMode="tel" maxLength={30} className="campo" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
@@ -122,7 +131,7 @@ export default function FormularioReserva() {
       </div>
 
       <div>
-        <label htmlFor="valor" className="rotulo">Valor da reserva (R$)</label>
+        <label htmlFor="valor" className="rotulo">Valor da diária (R$)</label>
         <input
           id="valor"
           type="text"
@@ -132,20 +141,24 @@ export default function FormularioReserva() {
           value={valor}
           onChange={(e) => setValor(e.target.value.replace(/[^\d.,]/g, ""))}
         />
-        <p className="mt-1 text-lg">Valor total da estadia. Pode deixar em branco se ainda não souber.</p>
+        <p className="mt-1 text-lg">
+          {noites > 0 && diaria
+            ? `${noites} diária${noites === 1 ? "" : "s"} × ${formatarReais(diaria)} = total de ${formatarReais(totalPrevisto)}`
+            : "Valor cobrado por dia. O total é calculado sozinho pelas datas. Pode deixar em branco se ainda não souber."}
+        </p>
       </div>
 
       <fieldset>
         <legend className="rotulo">Origem da reserva</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          {([["BOOKING", "Booking.com"], ["DIRETO", "Direto"]] as const).map(([valor, texto]) => (
+          {([["BOOKING", "Booking.com"], ["DIRETO", "Direto"]] as const).map(([opcao, texto]) => (
             <label
-              key={valor}
+              key={opcao}
               className={`flex min-h-[3.5rem] cursor-pointer items-center gap-3 rounded-xl border-4 border-black px-4 py-3 text-xl font-bold ${
-                origem === valor ? "bg-blue-900 text-white" : "bg-white"
+                origem === opcao ? "bg-blue-900 text-white" : "bg-white"
               }`}
             >
-              <input type="radio" name="origem" className="h-7 w-7" checked={origem === valor} onChange={() => setOrigem(valor)} />
+              <input type="radio" name="origem" className="h-7 w-7" checked={origem === opcao} onChange={() => setOrigem(opcao)} />
               {texto}
             </label>
           ))}
