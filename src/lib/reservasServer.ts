@@ -71,8 +71,8 @@ export function validarReserva(corpo: any): { dados?: Campos; erro?: string } {
 
   const valorDiaria = lerValorNumerico(corpo?.valor);
   const valor = valorDiaria * (saida - entrada);
-  if (valor === null) return { erro: "Informe um valor da reserva válido, por exemplo 450,00." };
-
+  if (valorDiaria === null) return { erro: "Informe um valor da reserva válido, por exemplo 450,00." };
+  if else (valor === null) return { erro: "Adicione uma data de reserva válida."};
   const observacoes = String(corpo?.observacoes ?? "").trim();
   if (observacoes.length > 100) return { erro: "As observações podem ter no máximo 100 caracteres." };
 
