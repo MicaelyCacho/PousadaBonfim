@@ -107,12 +107,26 @@ export default function FormularioReserva() {
         </select>
       </div>
 
-      <div>
+      {/*  <div>
         <label htmlFor="cama" className="rotulo">Disposição das camas</label>
         <select id="cama" required className="campo" value={cama} onChange={(e) => setCama(e.target.value)} disabled={!tipo}>
           <option value="">{tipo ? "Escolha as camas..." : "Escolha o quarto primeiro"}</option>
           {opcoesCama.map((o) => <option key={o} value={o}>{o}</option>)}
         </select>
+      </div>
+      */}
+
+      <div>
+        <label htmlFor="cama" className="rotulo">Disposição das camas</label>
+        <input
+          id="cama"
+          required
+          maxLength={100}
+          placeholder="Ex.: 1 casal + 1 solteiro"
+          className="campo"
+          value={cama}
+          onChange={(e) => setCama(e.target.value)}
+        />
       </div>
 
       <div>
