@@ -1,125 +1,181 @@
-import { NextResponse } from "next/server";
-import { supabase } from "./supabase";
-import { buscarQuarto } from "./quartos";
-import { contarNoites, dataValida } from "./datas";
-import type { Reserva } from "./tipos";
+"use client";
 
-type Campos = Omit<Reserva, "id" | "entrou">;
+import Link from "next/link";
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { QUARTOS, TIPOS_QUARTO } from "@/lib/quartos";
+import CampoData from "./CampoData";
+import { contarNoites } from "@/lib/datas";
+import { formatarReais, lerValor, valorParaCampo } from "@/lib/dinheiro";
+import { HORA_CHECKIN, HORA_CHECKOUT, type Origem, type Reserva } from "@/lib/tipos";
 
-export function erro(mensagem: string, status = 400) {
-  return NextResponse.json({ erro: mensagem }, { status });
-}
+export default function FormularioReserva() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const idEdicao = params.get("id");
 
-/**
- * Converte qualquer falha inesperada (Supabase fora do ar, variável ausente, tabela inexistente...)
- * em uma resposta com a causa provável. A causa real também vai para o log do servidor
- * (terminal do `npm run dev` ou "Logs" da Vercel).
- */
-export function tratarErro(e: any, acao: string) {
-  console.error(`[reservas] erro ao ${acao}:`, e);
-  const msg = String(e?.message ?? e ?? "");
-  const code = String(e?.code ?? "");
+  const [quarto, setQuarto] = useState(params.get("quarto") ?? "");
+  const [cama, setCama] = useState("");
+  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [entrada, setEntrada] = useState(params.get("entrada") ?? "");
+  const [saida, setSaida] = useState(params.get("saida") ?? "");
+  const [origem, setOrigem] = useState<Origem | "">("");
+  const [valor, setValor] = useState(""); // valor da DIÁRIA digitado
+  const [obs, setObs] = useState("");
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [carregando, setCarregando] = useState(!!idEdicao);
 
-  let dica = "";
-  if (msg.includes("SUPABASE_URL") || msg.includes("SUPABASE_SERVICE_ROLE_KEY")) {
-    dica = "Faltam as variáveis SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY. Confira o arquivo .env.local (ou as Environment Variables da Vercel) e reinicie o servidor.";
-  } else if (code === "PGRST205" || code === "42P01" || /could not find the table|relation .* does not exist/i.test(msg)) {
-    dica = "A tabela 'reservas' não existe no Supabase. Execute o arquivo supabase/schema.sql no SQL Editor.";
-  } else if (code === "42703" || code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(msg)) {
-    dica = "O banco está sem as colunas novas (valor e entrou). Execute o arquivo supabase/migracao_v2.sql no SQL Editor do Supabase.";
-  } else if (/invalid api key|jwt|unauthorized/i.test(msg) || code === "401") {
-    dica = "A chave SUPABASE_SERVICE_ROLE_KEY está incorreta. Copie a chave 'service_role' em Project Settings > API.";
-  } else if (/fetch failed|ENOTFOUND|invalid url/i.test(msg)) {
-    dica = "Não foi possível falar com o Supabase. Confira se SUPABASE_URL está correta (ex.: https://xxxx.supabase.co, sem /rest/v1 no final) e se o projeto não está pausado.";
+  useEffect(() => {
+    if (!idEdicao) return;
+    fetch(`/api/reservas/${idEdicao}`)
+      .then(async (res) => {
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.erro);
+        const r: Reserva = j.reserva;
+        setQuarto(r.quarto); setCama(r.config_cama); setNome(r.nome_cliente);
+        setTelefone(r.telefone); setEntrada(r.data_entrada); setSaida(r.data_saida);
+        setOrigem(r.origem); setObs(r.observacoes);
+        // O banco guarda o TOTAL; o campo do formulário mostra a diária (total ÷ número de dias).
+        const n = contarNoites(r.data_entrada, r.data_saida);
+        setValor(valorParaCampo(n > 0 ? Math.round((r.valor / n) * 100) / 100 : r.valor));
+      })
+      .catch((e) => setErro(e.message || "Não foi possível carregar a reserva."))
+      .finally(() => setCarregando(false));
+  }, [idEdicao]);
+
+  // Total mostrado na tela: diária × número de dias.
+  const noites = contarNoites(entrada, saida);
+  const diaria = valor.trim() === "" ? 0 : lerValor(valor);
+  const totalPrevisto = diaria !== null ? Math.round(diaria * noites * 100) / 100 : 0;
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault();
+    setErro("");
+    if (!entrada || !saida) { setErro("Preencha a data de entrada e a data de saída no formato dd/mm/aaaa."); return; }
+    if (!origem) { setErro("Escolha a origem da reserva (Booking.com ou Direto)."); return; }
+    const valorNumero = valor.trim() === "" ? 0 : lerValor(valor);
+    if (valorNumero === null) { setErro("Informe o valor da diária só com números, por exemplo 450,00."); return; }
+    setEnviando(true);
+    try {
+      const res = await fetch(idEdicao ? `/api/reservas/${idEdicao}` : "/api/reservas", {
+        method: idEdicao ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quarto, config_cama: cama, nome_cliente: nome, telefone,
+          data_entrada: entrada, data_saida: saida, origem, valor: valorNumero, observacoes: obs,
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { setErro(j.erro ?? "Não foi possível salvar."); return; }
+      router.push("/");
+      router.refresh();
+    } catch {
+      setErro("Sem conexão. Verifique a internet e tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
   }
-  const detalhe = msg ? ` (detalhe técnico: ${msg})` : "";
-  return erro(`Não foi possível ${acao}. ${dica}${dica ? "" : "Tente novamente."}${detalhe}`, 500);
-}
 
-function lerValorNumerico(v: unknown): number | null {
-  if (v === "" || v === null || v === undefined) return 0;
-  const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
-  if (!Number.isFinite(n) || n < 0 || n > 10_000_000) return null;
-  return Math.round(n * 100) / 100;
-}
+  if (carregando) return <p className="text-xl">Carregando...</p>;
 
-/** Valida o corpo recebido e devolve os campos limpos ou uma mensagem de erro. */
-export function validarReserva(corpo: any): { dados?: Campos; erro?: string } {
-  const quarto = buscarQuarto(String(corpo?.quarto ?? ""));
-  if (!quarto) return { erro: "Escolha um quarto válido." };
+  return (
+    <form onSubmit={salvar} className="space-y-6">
+      <h1 className="text-3xl font-extrabold">{idEdicao ? "Editar Reserva" : "Nova Reserva"}</h1>
+      <p className="text-lg">Check-in a partir das {HORA_CHECKIN}. Check-out até as {HORA_CHECKOUT}.</p>
 
-  // Disposição das camas: texto livre.
-  const cama = String(corpo?.config_cama ?? "").trim();
-  if (cama.length < 1) return { erro: "Informe a disposição das camas." };
-  if (cama.length > 100) return { erro: "A disposição das camas pode ter no máximo 100 caracteres." };
+      <div>
+        <label htmlFor="quarto" className="rotulo">Quarto</label>
+        <select id="quarto" required className="campo" value={quarto} onChange={(e) => setQuarto(e.target.value)}>
+          <option value="">Escolha o quarto...</option>
+          {QUARTOS.map((q) => (
+            <option key={q.numero} value={q.numero}>
+              Quarto {q.numero} — {TIPOS_QUARTO[q.tipo].nome}
+            </option>
+          ))}
+        </select>
+      </div>
 
-  const nome = String(corpo?.nome_cliente ?? "").trim();
-  if (nome.length < 2 || nome.length > 120) return { erro: "Informe o nome do cliente." };
+      <div>
+        <label htmlFor="cama" className="rotulo">Disposição das camas</label>
+        <input
+          id="cama"
+          required
+          maxLength={100}
+          placeholder="Ex.: 1 casal + 1 solteiro"
+          className="campo"
+          value={cama}
+          onChange={(e) => setCama(e.target.value)}
+        />
+      </div>
 
-  // Telefone é opcional; se vier preenchido, precisa ser válido.
-  const telefone = String(corpo?.telefone ?? "").trim();
-  if (telefone && (telefone.replace(/\D/g, "").length < 8 || telefone.length > 30)) {
-    return { erro: "Telefone inválido. Informe com DDD ou deixe em branco." };
-  }
+      <div>
+        <label htmlFor="nome" className="rotulo">Nome do cliente</label>
+        <input id="nome" required maxLength={120} className="campo" value={nome} onChange={(e) => setNome(e.target.value)} />
+      </div>
 
-  const entrada = corpo?.data_entrada;
-  const saida = corpo?.data_saida;
-  if (!dataValida(entrada)) return { erro: "Informe a data de entrada." };
-  if (!dataValida(saida)) return { erro: "Informe a data de saída." };
-  if (saida <= entrada) return { erro: "A data de saída deve ser depois da data de entrada." };
+      <div>
+        <label htmlFor="telefone" className="rotulo">Telefone com DDD (opcional)</label>
+        <input id="telefone" type="tel" inputMode="tel" maxLength={30} className="campo" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+      </div>
 
-  const origem = corpo?.origem;
-  if (origem !== "BOOKING" && origem !== "DIRETO") return { erro: "Escolha a origem da reserva." };
+      <div className="grid gap-6 sm:grid-cols-2">
+        <CampoData id="entrada" rotulo="Data de entrada" valor={entrada} onChange={setEntrada} />
+        <CampoData id="saida" rotulo="Data de saída" valor={saida} onChange={setSaida} />
+      </div>
 
-  // O campo "valor" recebido é o valor da DIÁRIA; o total guardado é diária × número de dias.
-  const valorDiaria = lerValorNumerico(corpo?.valor);
-  if (valorDiaria === null) return { erro: "Informe um valor da diária válido, por exemplo 450,00." };
-  const valor = Math.round(valorDiaria * contarNoites(entrada, saida) * 100) / 100;
+      <div>
+        <label htmlFor="valor" className="rotulo">Valor da diária (R$)</label>
+        <input
+          id="valor"
+          type="text"
+          inputMode="decimal"
+          placeholder="Ex.: 450,00"
+          className="campo"
+          value={valor}
+          onChange={(e) => setValor(e.target.value.replace(/[^\d.,]/g, ""))}
+        />
+        <p className="mt-1 text-lg">
+          {noites > 0 && diaria
+            ? `${noites} diária${noites === 1 ? "" : "s"} × ${formatarReais(diaria)} = total de ${formatarReais(totalPrevisto)}`
+            : "Valor cobrado por dia. O total é calculado sozinho pelas datas. Pode deixar em branco se ainda não souber."}
+        </p>
+      </div>
 
-  const observacoes = String(corpo?.observacoes ?? "").trim();
-  if (observacoes.length > 100) return { erro: "As observações podem ter no máximo 100 caracteres." };
+      <fieldset>
+        <legend className="rotulo">Origem da reserva</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([["BOOKING", "Booking.com"], ["DIRETO", "Direto"]] as const).map(([opcao, texto]) => (
+            <label
+              key={opcao}
+              className={`flex min-h-[3.5rem] cursor-pointer items-center gap-3 rounded-xl border-4 border-black px-4 py-3 text-xl font-bold ${
+                origem === opcao ? "bg-blue-900 text-white" : "bg-white"
+              }`}
+            >
+              <input type="radio" name="origem" className="h-7 w-7" checked={origem === opcao} onChange={() => setOrigem(opcao)} />
+              {texto}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
-  return {
-    dados: {
-      quarto: quarto.numero,
-      tipo_quarto: quarto.tipo,
-      config_cama: cama,
-      nome_cliente: nome,
-      telefone,
-      data_entrada: entrada,
-      data_saida: saida,
-      origem,
-      valor,
-      observacoes,
-    },
-  };
-}
+      <div>
+        <label htmlFor="obs" className="rotulo">Observações (opcional)</label>
+        <textarea id="obs" rows={3} maxLength={100} className="campo" value={obs} onChange={(e) => setObs(e.target.value)} />
+        <p className="mt-1 text-lg">{obs.length} de 100 letras</p>
+      </div>
 
-/**
- * Regra de ocupação: o intervalo é [entrada, saída). A data de saída não ocupa o quarto
- * (check-out até 10h, check-in a partir das 13h), então saída == entrada de outro não conflita.
- */
-export async function buscarConflito(
-  quarto: string,
-  entrada: string,
-  saida: string,
-  ignorarId?: string
-): Promise<Reserva | null> {
-  let consulta = supabase()
-    .from("reservas")
-    .select("*")
-    .eq("quarto", quarto)
-    .lt("data_entrada", saida)
-    .gt("data_saida", entrada)
-    .limit(1);
-  if (ignorarId) consulta = consulta.neq("id", ignorarId);
-  const { data, error } = await consulta;
-  if (error) throw error;
-  return data && data.length > 0 ? (data[0] as Reserva) : null;
-}
+      {erro && (
+        <p role="alert" className="rounded-xl border-4 border-red-900 bg-red-100 p-4 text-xl font-bold text-red-900">{erro}</p>
+      )}
 
-export function mensagemConflito(c: Reserva): string {
-  const [a1, m1, d1] = c.data_entrada.split("-");
-  const [a2, m2, d2] = c.data_saida.split("-");
-  return `O quarto ${c.quarto} já está reservado de ${d1}/${m1}/${a1} a ${d2}/${m2}/${a2} (${c.nome_cliente}). Escolha outro quarto ou outras datas.`;
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Link href="/" className="btn btn-neutro flex-1">Cancelar</Link>
+        <button type="submit" disabled={enviando} className="btn btn-primario flex-1">
+          {enviando ? "Salvando..." : idEdicao ? "Salvar alterações" : "Salvar reserva"}
+        </button>
+      </div>
+    </form>
+  );
 }
