@@ -48,10 +48,15 @@ export function validarReserva(corpo: any): { dados?: Campos; erro?: string } {
   const quarto = buscarQuarto(String(corpo?.quarto ?? ""));
   if (!quarto) return { erro: "Escolha um quarto válido." };
 
-  const cama = String(corpo?.config_cama ?? "");
+ /* const cama = String(corpo?.config_cama ?? "");
   const opcoes: readonly string[] = TIPOS_QUARTO[quarto.tipo].opcoesCama;
   if (!opcoes.includes(cama)) return { erro: "Escolha uma disposição de camas válida para este quarto." };
+*/
 
+  const cama = String(corpo?.config_cama ?? "").trim();
+  if (cama.length < 1) return { erro: "Informe a disposição das camas." };
+  if (cama.length > 100) return { erro: "A disposição das camas pode ter no máximo 100 caracteres." };
+  
   const nome = String(corpo?.nome_cliente ?? "").trim();
   if (nome.length < 2 || nome.length > 120) return { erro: "Informe o nome do cliente." };
 
